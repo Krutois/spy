@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Football Alias</title>
+    <style>
+        :root { --p: #3b82f6; --s: #22c55e; --err: #ef4444; --bg: #0f172a; --c: #1e293b; }
+        body { font-family: -apple-system, sans-serif; background: var(--bg); color: white; margin: 0; display: flex; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        .card { width: 90%; max-width: 400px; background: var(--c); padding: 25px; border-radius: 30px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); }
+        .word { font-size: 32px; font-weight: 800; margin: 30px 0; color: #fff; min-height: 120px; display: flex; align-items: center; justify-content: center; line-height: 1.2; }
+        .timer { font-size: 54px; font-weight: 800; color: #f59e0b; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+        .score-row { display: flex; justify-content: space-around; margin-bottom: 20px; font-size: 16px; font-weight: bold; }
+        button { width: 100%; padding: 18px; border: none; border-radius: 18px; font-size: 18px; font-weight: bold; cursor: pointer; margin-bottom: 12px; transition: 0.1s; }
+        button:active { transform: scale(0.96); }
+        .btn-yes { background: var(--s); color: white; }
+        .btn-no { background: #475569; color: white; }
+        .btn-start { background: var(--p); color: white; }
+        .hidden { display: none; }
+        .team-badge { display: inline-block; padding: 4px 12px; border-radius: 10px; font-size: 14px; margin-bottom: 10px; background: rgba(255,255,255,0.1); }
+        .back-link { display: block; margin-top: 15px; color: #64748b; text-decoration: none; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="card" id="screen-start">
+    <div style="font-size: 50px;">📢</div>
+    <h1>Football Alias</h1>
+    <p style="opacity: 0.7; font-size: 14px;">Объясни слова, не называя однокоренных. Успей за 60 секунд!</p>
+    
+    <div class="score-row">
+        <div style="color: #3b82f6;">Команда А: <span id="total-a">0</span></div>
+        <div style="color: #ef4444;">Команда Б: <span id="total-b">0</span></div>
+    </div>
+    
+    <button class="btn-start" onclick="startRound()">Начать раунд</button>
+    <a href="index.html" class="back-link">← В меню</a>
+</div>
+
+<div class="card hidden" id="screen-game">
+    <div id="current-team-label" class="team-badge">Ходит Команда А</div>
+    <div id="timer" class="timer">60</div>
+    <div id="word-box" class="word">...</div>
+    <button class="btn-yes" onclick="handleWord(true)">УГАДАЛ 👍</button>
+    <button class="btn-no" onclick="handleWord(false)">ПРОПУСТИТЬ −1</button>
+</div>
+
+<div class="card hidden" id="screen-result">
+    <h2>Раунд завершен!</h2>
+    <div style="font-size: 60px; margin: 20px 0;">🎯</div>
+    <p style="font-size: 20px;">Набрано очков: <strong id="round-score">0</strong></p>
+    <button class="btn-start" onclick="nextTeam()">Передать ход</button>
+</div>
+
+<script>
+    const dictionary = [
+        "Месси", "Роналду", "Мбаппе", "Вне игры", "Пенальти", "Угловой", "Вратарь", "Штанга", "Перекладина", 
+        "Арбитр", "Желтая карточка", "Красная карточка", "Стенка", "Симуляция", "Хет-трик", "Автогол", 
+        "Лига Чемпионов", "Золотой мяч", "Дриблинг", "Подкат", "Финт", "Удар через себя", "Капитан", 
+        "Болельщик", "Стадион", "Замена", "ВАР", "Бутсы", "Гетры", "Свисток", "Добавленное время", 
+        "Ничья", "Серия пенальти", "Реал Мадрид", "Барселона", "Манчестер Юнайтед", "ПСЖ", "Газон", 
+        "Прессинг", "Контратака", "Стенка на стенку", "Трансфер", "Агент", "Победный гол", "Раздевалка"
+    ];
+
+    let words = [];
+    let scoreA = 0, scoreB = 0, roundScore = 0;
+    let currentTeam = 'A';
+    let timeLeft = 60;
+    let timerInterval;
+
+    function startRound() {
+        roundScore = 0;
+        timeLeft = 60;
+        words = [...dictionary].sort(() => Math.random() - 0.5);
+        
+        document.getElementById('screen-start').classList.add('hidden');
+        document.getElementById('screen-result').classList.add('hidden');
+        document.getElementById('screen-game').classList.remove('hidden');
+        
+        const label = document.getElementById('current-team-label');
+        label.innerText = currentTeam === 'A' ? "ХОДИТ: КОМАНДА А" : "ХОДИТ: КОМАНДА Б";
+        label.style.color = currentTeam === 'A' ? "#3b82f6" : "#ef4444";
+        
+        nextWord();
+        startTimer();
+    }
+
+    function startTimer() {
+        document.getElementById('timer').innerText = timeLeft;
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').innerText = timeLeft;
+            if (timeLeft <= 10) document.getElementById('timer').style.color = "#ef4444";
+            if (timeLeft <= 0) endRound();
+        }, 1000);
+    }
+
+    function nextWord() {
+        if (words.length === 0) words = [...dictionary].sort(() => Math.random() - 0.5);
+        document.getElementById('word-box').innerText = words.pop();
+    }
+
+    function handleWord(isWin) {
+        if (isWin) {
+            roundScore++;
+            document.body.style.backgroundColor = "#064e3b"; // Кратковременная вспышка зеленого
+        } else {
+            roundScore--;
+            document.body.style.backgroundColor = "#450a0a"; // Кратковременная вспышка красного
+        }
+        setTimeout(() => document.body.style.backgroundColor = "#0f172a", 100);
+        nextWord();
+    }
+
+    function endRound() {
+        clearInterval(timerInterval);
+        document.getElementById('timer').style.color = "#f59e0b";
+        
+        if (currentTeam === 'A') scoreA += roundScore; else scoreB += roundScore;
+        
+        document.getElementById('total-a').innerText = scoreA;
+        document.getElementById('total-b').innerText = scoreB;
+        document.getElementById('round-score').innerText = roundScore;
+        
+        document.getElementById('screen-game').classList.add('hidden');
+        document.getElementById('screen-result').classList.remove('hidden');
+    }
+
+    function nextTeam() {
+        currentTeam = currentTeam === 'A' ? 'B' : 'A';
+        document.getElementById('screen-result').classList.add('hidden');
+        document.getElementById('screen-start').classList.remove('hidden');
+    }
+</script>
+</body>
+</html>
