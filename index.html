@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Футбольный Шпион</title>
+<style>
+body {
+  font-family: -apple-system, Arial;
+  background: #0f172a;
+  color: white;
+  text-align: center;
+  padding: 20px;
+}
+button {
+  padding: 15px 25px;
+  font-size: 18px;
+  border: none;
+  border-radius: 12px;
+  margin-top: 20px;
+}
+input {
+  font-size: 18px;
+  padding: 8px;
+  width: 80px;
+  text-align: center;
+}
+.hidden { display: none; }
+#text { white-space: pre-line; }
+</style>
+</head>
+<body>
+
+<h1>⚽ Футбольный Шпион</h1>
+
+<div id="start">
+  <p>Количество игроков:</p>
+  <input type="number" id="players" min="3" value="4">
+  <br>
+  <button onclick="startGame()">Начать</button>
+</div>
+
+<div id="role" class="hidden">
+  <h2 id="text"></h2>
+  <button onclick="next()">Дальше</button>
+</div>
+
+<div id="end" class="hidden">
+  <h2>🎙️ Все роли розданы</h2>
+  <p>Начинайте обсуждение 😈</p>
+  <button onclick="restart()">Заново</button>
+</div>
+
+<script>
+const footballers = [
+  "Messi","Ronaldo","Neymar","Mbappé","Haaland","Salah",
+  "De Bruyne","Modrić","Benzema","Lewandowski","Zidane",
+  "Ronaldinho","Henry","Iniesta","Xavi","Beckham",
+  "Rooney","Gerrard","Lampard","Bale","Suárez"
+];
+
+let roles = [];
+let total = 0;
+let current = 0;
+let footballer = "";
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function startGame() {
+  total = Number(document.getElementById("players").value);
+  current = 0;
+
+  footballer = footballers[Math.floor(Math.random() * footballers.length)];
+
+  roles = new Array(total).fill("player");
+
+  let spies = total >= 7 ? 2 : 1;
+
+  let indexes = [...Array(total).keys()];
+  shuffle(indexes);
+
+  for (let i = 0; i < spies; i++) {
+    roles[indexes[i]] = "spy";
+  }
+
+  shuffle(roles);
+
+  document.getElementById("start").classList.add("hidden");
+  document.getElementById("end").classList.add("hidden");
+  document.getElementById("role").classList.remove("hidden");
+
+  showRole();
+}
+
+function showRole() {
+  const text = document.getElementById("text");
+  if (roles[current] === "spy") {
+    text.innerText = `Игрок ${current + 1}\n🕵️ ТЫ ШПИОН`;
+  } else {
+    text.innerText = `Игрок ${current + 1}\n⚽ Футболист:\n${footballer}`;
+  }
+}
+
+function next() {
+  current++;
+  if (current >= total) {
+    document.getElementById("role").classList.add("hidden");
+    document.getElementById("end").classList.remove("hidden");
+  } else {
+    showRole();
+  }
+}
+
+function restart() {
+  document.getElementById("start").classList.remove("hidden");
+  document.getElementById("role").classList.add("hidden");
+  document.getElementById("end").classList.add("hidden");
+}
+</script>
+
+</body>
+</html>
