@@ -1,126 +1,226 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<title>Футбольный Шпион</title>
-<style>
-body {
-  font-family: -apple-system, Arial;
-  background: #0f172a;
-  color: white;
-  text-align: center;
-  padding: 20px;
-}
-button {
-  padding: 15px 25px;
-  font-size: 18px;
-  border: none;
-  border-radius: 12px;
-  margin-top: 20px;
-}
-input {
-  font-size: 18px;
-  padding: 8px;
-  width: 80px;
-  text-align: center;
-}
-.hidden { display: none; }
-#text { white-space: pre-line; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Football Spy</title>
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/53/53254.png">
+    <style>
+        :root {
+            --primary: #22c55e;
+            --bg: #0f172a;
+            --card: #1e293b;
+        }
+        body {
+            font-family: -apple-system, system-ui, sans-serif;
+            background-color: var(--bg);
+            color: white;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+            -webkit-user-select: none;
+        }
+        .container {
+            width: 90%;
+            max-width: 400px;
+            background: var(--card);
+            padding: 25px;
+            border-radius: 30px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+        h1 { font-size: 24px; margin-bottom: 20px; color: var(--primary); }
+        .setup-group { margin-bottom: 20px; text-align: left; }
+        label { display: block; font-size: 14px; opacity: 0.7; margin-bottom: 8px; }
+        input, select {
+            width: 100%;
+            padding: 15px;
+            background: #334155;
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 18px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 18px;
+            background: var(--primary);
+            border: none;
+            border-radius: 16px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: transform 0.1s;
+        }
+        button:active { transform: scale(0.98); opacity: 0.9; }
+        .hidden { display: none; }
+        .role-card {
+            background: #334155;
+            padding: 30px 15px;
+            border-radius: 20px;
+            margin: 20px 0;
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: bold;
+        }
+        #timer-display { font-size: 48px; font-weight: 800; margin: 20px 0; color: var(--primary); }
+        .spy-alert { color: #ef4444; }
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #334155;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        #progress-fill {
+            width: 100%;
+            height: 100%;
+            background: var(--primary);
+            transition: width 1s linear;
+        }
+    </style>
 </head>
 <body>
 
-<h1>⚽ Футбольный Шпион</h1>
-
-<div id="start">
-  <p>Количество игроков:</p>
-  <input type="number" id="players" min="3" value="4">
-  <br>
-  <button onclick="startGame()">Начать</button>
+<div class="container" id="screen-start">
+    <h1>⚽ Football Spy</h1>
+    <div class="setup-group">
+        <label>Количество игроков</label>
+        <input type="number" id="players-count" min="3" value="4">
+    </div>
+    <div class="setup-group">
+        <label>Время на обсуждение</label>
+        <select id="game-time">
+            <option value="1">1 минута</option>
+            <option value="2">2 минуты</option>
+            <option value="3" selected>3 минуты</option>
+            <option value="5">5 минут</option>
+            <option value="10">10 минут</option>
+        </select>
+    </div>
+    <button onclick="initGame()">Раздать роли</button>
 </div>
 
-<div id="role" class="hidden">
-  <h2 id="text"></h2>
-  <button onclick="next()">Дальше</button>
+<div class="container hidden" id="screen-roles">
+    <h2 id="player-label">Игрок 1</h2>
+    <div class="role-card" id="role-box">Нажми, чтобы увидеть</div>
+    <button id="role-btn" onclick="handleRoleClick()">Показать</button>
 </div>
 
-<div id="end" class="hidden">
-  <h2>🎙️ Все роли розданы</h2>
-  <p>Начинайте обсуждение 😈</p>
-  <button onclick="restart()">Заново</button>
+<div class="container hidden" id="screen-timer">
+    <h2>Обсуждение! 🗣️</h2>
+    <div id="timer-display">03:00</div>
+    <div class="progress-bar"><div id="progress-fill"></div></div>
+    <p style="opacity:0.6; font-size:14px; margin-top:20px;">Кто шпион?</p>
+    <button onclick="resetGame()" style="background:#475569; margin-top:30px;">Завершить</button>
 </div>
 
 <script>
-const footballers = [
-  "Messi","Ronaldo","Neymar","Mbappé","Haaland","Salah",
-  "De Bruyne","Modrić","Benzema","Lewandowski","Zidane",
-  "Ronaldinho","Henry","Iniesta","Xavi","Beckham",
-  "Rooney","Gerrard","Lampard","Bale","Suárez"
-];
+    const footballers = ["Messi", "Ronaldo", "Neymar", "Mbappe", "Haaland", "Salah", "De Bruyne", "Modric", "Benzema", "Lewandowski", "Zidane", "Ronaldinho", "Henry", "Beckham", "Ibrahimovic"];
+    let game = {
+        total: 0,
+        current: 0,
+        roles: [],
+        footballer: "",
+        time: 0,
+        isShowing: false,
+        timerInterval: null
+    };
 
-let roles = [];
-let total = 0;
-let current = 0;
-let footballer = "";
+    function initGame() {
+        game.total = parseInt(document.getElementById('players-count').value);
+        game.time = parseInt(document.getElementById('game-time').value) * 60;
+        game.current = 0;
+        game.isShowing = false;
+        game.footballer = footballers[Math.floor(Math.random() * footballers.length)];
+        
+        // Расчет шпионов
+        let spiesCount = game.total >= 7 ? 2 : 1;
+        game.roles = new Array(game.total).fill("player");
+        let idxs = [...Array(game.total).keys()].sort(() => Math.random() - 0.5);
+        for(let i=0; i<spiesCount; i++) game.roles[idxs[i]] = "spy";
 
-function shuffle(arr) {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-}
+        showScreen('screen-roles');
+        updateRoleUI();
+    }
 
-function startGame() {
-  total = Number(document.getElementById("players").value);
-  current = 0;
+    function updateRoleUI() {
+        document.getElementById('player-label').innerText = `Игрок ${game.current + 1}`;
+        document.getElementById('role-box').innerText = "Нажми, чтобы увидеть";
+        document.getElementById('role-box').classList.remove('spy-alert');
+        document.getElementById('role-btn').innerText = "Показать";
+        game.isShowing = false;
+    }
 
-  footballer = footballers[Math.floor(Math.random() * footballers.length)];
+    function handleRoleClick() {
+        const box = document.getElementById('role-box');
+        const btn = document.getElementById('role-btn');
 
-  roles = new Array(total).fill("player");
+        if (!game.isShowing) {
+            if (game.roles[game.current] === "spy") {
+                box.innerText = "🕵️ ТЫ ШПИОН";
+                box.classList.add('spy-alert');
+            } else {
+                box.innerText = `⚽ ${game.footballer}`;
+            }
+            btn.innerText = "Понял, скрыть";
+            game.isShowing = true;
+        } else {
+            game.current++;
+            if (game.current < game.total) {
+                updateRoleUI();
+            } else {
+                startTimer();
+            }
+        }
+    }
 
-  let spies = total >= 7 ? 2 : 1;
+    function startTimer() {
+        showScreen('screen-timer');
+        let timeLeft = game.time;
+        const display = document.getElementById('timer-display');
+        const fill = document.getElementById('progress-fill');
+        
+        game.timerInterval = setInterval(() => {
+            timeLeft--;
+            let mins = Math.floor(timeLeft / 60);
+            let secs = timeLeft % 60;
+            display.innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            fill.style.width = (timeLeft / game.time * 100) + "%";
 
-  let indexes = [...Array(total).keys()];
-  shuffle(indexes);
+            if (timeLeft <= 0) {
+                clearInterval(game.timerInterval);
+                display.innerText = "ВРЕМЯ!";
+                display.style.color = "#ef4444";
+                window.navigator.vibrate?.(500);
+            }
+        }, 1000);
+    }
 
-  for (let i = 0; i < spies; i++) {
-    roles[indexes[i]] = "spy";
-  }
+    function showScreen(id) {
+        ['screen-start', 'screen-roles', 'screen-timer'].forEach(s => {
+            document.getElementById(s).classList.add('hidden');
+        });
+        document.getElementById(id).classList.remove('hidden');
+    }
 
-  shuffle(roles);
-
-  document.getElementById("start").classList.add("hidden");
-  document.getElementById("end").classList.add("hidden");
-  document.getElementById("role").classList.remove("hidden");
-
-  showRole();
-}
-
-function showRole() {
-  const text = document.getElementById("text");
-  if (roles[current] === "spy") {
-    text.innerText = `Игрок ${current + 1}\n🕵️ ТЫ ШПИОН`;
-  } else {
-    text.innerText = `Игрок ${current + 1}\n⚽ Футболист:\n${footballer}`;
-  }
-}
-
-function next() {
-  current++;
-  if (current >= total) {
-    document.getElementById("role").classList.add("hidden");
-    document.getElementById("end").classList.remove("hidden");
-  } else {
-    showRole();
-  }
-}
-
-function restart() {
-  document.getElementById("start").classList.remove("hidden");
-  document.getElementById("role").classList.add("hidden");
-  document.getElementById("end").classList.add("hidden");
-}
+    function resetGame() {
+        clearInterval(game.timerInterval);
+        showScreen('screen-start');
+        document.getElementById('timer-display').style.color = "var(--primary)";
+    }
 </script>
-
 </body>
 </html>
